@@ -71,7 +71,7 @@ byte *FS_LoadDirectFile( const char *path, fs_offset_t *filesizeptr )
 static void COM_StripDirectorySlash( char *pname )
 {
 	size_t len = Q_strlen( pname );
-	if( len > 0 && pname[len - 1] == '/' )
+	if( len > 1 && pname[len - 1] == '/' )
 		pname[len - 1] = 0;
 }
 
@@ -278,6 +278,13 @@ static qboolean FS_DetermineRootDirectory( char *out, size_t size )
 	if( PSVita_GetBasePath( out, size ))
 		return true;
 	Sys_Error( "couldn't find %s data directory", XASH_ENGINE_NAME );
+	return false;
+#elif XASH_EMSCRIPTEN
+	// the JS host writes game data into its virtual FS and chdir()s into it
+	// before calling main(); SDL_GetBasePath() would always return "/" here
+	if( getcwd( out, size ))
+		return true;
+	Sys_Error( "couldn't determine current directory: %s", strerror( errno ));
 	return false;
 #elif ( XASH_SDL >= 2 ) && !XASH_NSWITCH // GetBasePath not impl'd in switch-sdl2
 	path = SDL_GetBasePath();
